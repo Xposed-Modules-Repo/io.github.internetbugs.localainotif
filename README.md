@@ -7,7 +7,7 @@
 **LocalAiNotif For HyperOS** 是一款面向小米澎湃 OS（HyperOS）的开源 LSPosed 模块。模块内置 [MNN-LLM](https://github.com/alibaba/MNN) 端侧推理引擎，在设备本地运行 **Qwen3.5** 量化模型，按 **Hexagon NPU → Vulkan GPU → CPU** 自动选择并回退推理后端。模块为系统通知中心、锁屏、状态栏、音量面板与小米超级岛带来 **AI 通知摘要**、**单条长通知 AI 概括**、**重要通知专区**、**噪音过滤** 与 **减少干扰模式**。所有通知文本均在手机本地完成处理，**无需云端 API、不上传任何隐私数据、不依赖小米云控或小米账号**。
 
 - 包名：`io.github.internetbugs.localainotif`
-- 当前版本：**2.2.1**（versionCode `29`）
+- 当前版本：**2.3.0**（versionCode `30`）
 - [下载模块 APK](https://github.com/Xposed-Modules-Repo/io.github.internetbugs.localainotif/releases)
 - [源码、构建说明与问题反馈](https://github.com/InternetBugs/LocalAiNotif-For-HyperOS)
 
@@ -23,9 +23,13 @@
 | 测试环境 | **HyperOS 4 / Android 17**（小米 15），`minSdkVersion = 34` / `targetSdkVersion = 36` |
 | 权限框架 | Root + **LSPosed**（`libxposed` API 102，静态作用域） |
 | 芯片架构 | ARM64 (`arm64-v8a`)，原生支持 Android 15+ 16KB 页对齐 |
-| 推理后端 | 默认按 **高通 Hexagon NPU**（默认自动启用 `v79` 及以上架构，如骁龙 8 至尊版、第五代骁龙 8 至尊版及后续平台；虽已内置 `v73 / v75` 算子库，但骁龙 8 Gen 2 / 8 Gen 3 等 `< v79` 平台目前可能无法使用 NPU，默认跳过，详见下方对照表）→ **Vulkan GPU** → **CPU** 依次选择与回退，也支持在设置页手动指定。Vulkan GPU 加速取决于设备驱动，可用于骁龙、天玑、玄戒等平台。 |
+| 推理后端 | 默认按 **高通 Hexagon NPU**（`v75` 和 `v79` 及以上架构）→ **Vulkan GPU** → **CPU** 依次选择与回退，也支持在设置页手动指定。骁龙 8 Gen 2（`v73`）待实机验证。Vulkan GPU 加速取决于设备驱动，可用于骁龙、天玑、玄戒等平台。 |
 
 > 模块深度对接 HyperOS 4 原生通知框架（`HyperNotificationManagerService`、`MiuiSystemUI`、音量面板插件、小米超级岛、`MIUINotificationCenter` 与系统设置）。若在未测试系统版本中遇到不匹配的 Hook 符号，对应特性会自动安全降级，不会导致系统崩溃，但部分视觉或交互能力可能不可用。
+
+### 使用系统端侧 MiMo
+
+搭载玄戒芯片的设备可以在模块设置中选择小米 MiMo。请在 LSPosed 中启用小米 AI 服务（`com.xiaomi.aiservice`）作用域，重启设备使 Hook 生效，再选择 MiMo。通知摘要、长通知概括和通知分类随后交给系统自带的离线 LLMKit，无需下载模块的 Qwen 模型。设备需已安装兼容的小米 AI 服务及其端侧模型。默认使用 MNN，原有的硬件加速设置继续生效。
 
 ### 第三方模块兼容（HyperMusicCover）
 
@@ -89,14 +93,14 @@
 
 ### 6. 双光效风格、本地模型与 HyperOS 原生设置
 - **双「光效风格」无重启热切换**：在首页「其他 › 光效风格」可在 **超级小爱流光（默认，暖橙/玫粉/薰衣草紫/电光蓝）** 与 **星云极光（天青/晴空蓝/冰紫）** 间一键切换，实时广播同步至通知栏全部 AI 视觉（AI 摘要、AI 概括、重要通知合卡、减少干扰超级岛）及设置页全部 **5 组动态示意图**。
-- **三层异构推理、手动切换与熔断回退**：内置高通 Hexagon 多代 DSP 算子库（默认 `自动` 启用 `v79 / v81 / v83 / v85`，对应骁龙 8 至尊版、第五代骁龙 8 至尊版及后续平台；虽预置 `v73 / v75` 算子库，但骁龙 8 Gen 2 / 8 Gen 3 等 `< v79` 平台目前可能无法使用 NPU，默认跳过）与 Vulkan GPU 支持。可在首页「本地模型 › 推理后端」随时切换 `自动 / Hexagon NPU / Vulkan GPU / CPU`，运行时首次加载执行短文本探活并受看门狗超时与进程级熔断保护，初始化失败、生成报错、超时或返回空结果时自动切换至下一可用后端重试，所有后端共用同一份 MNN INT4 权重。
+- **三层异构推理、手动切换与熔断回退**：内置高通 Hexagon 多代 DSP 算子库与 Vulkan GPU 支持。可在首页「本地模型 › 推理后端」切换 `自动 / Hexagon NPU / Vulkan GPU / CPU`。首次加载执行短文本探活，运行时受看门狗超时与进程级熔断保护。初始化失败、生成报错、超时或返回空结果时，自动切换至下一可用后端重试。所有后端共用同一份 MNN INT4 权重。
 - **多镜像源一键下载与本地导入**：内置 **魔搭社区 ModelScope（默认推荐）**、**HF-Mirror** 与 **Hugging Face** 三下载源，支持断点续传、仅 Wi-Fi 下载保护（默认开启）与前台服务进度通知；同时支持通过系统目录选择器导入手机上已有的 MNN-LLM 模型目录，查看详情与原目录位置，删除导入模型时仅移除模块内部副本，不动原文件夹。
 - **独立隔离进程与内存策略**：推理引擎运行在独立 `:inference` 进程，不占用 `system_server` 内存，内置 MIUI 墓碑冻结（`GreezeManager`）重试保护；默认开启**始终加载 AI 模型**（由 `system_server` 静默绑定 `ModelKeepAliveService`，通知到达免冷启动），也可在设置页关闭以改为按需加载并在空闲 **3 分钟** 无推理后自动卸载释放内存。
 - **HyperOS 原生设置与「关于」页**：全页采用纯原生 Java View 实现 HyperOS 4 视觉规范（`18dp` 连续曲率超椭圆卡片、`28dp` 左对齐基准线、MiSans 可变字重、自绘阻尼胶囊开关、**5 组实时联动功能示意图**，自适应浅色与 OLED 纯黑深色模式）。「关于」页支持：
   - **在系统设置中显示入口**（默认关闭）：实时在「系统设置 › 通知与状态栏」的「小米超级岛」同卡下方融合注入入口，无需重启。
   - **隐藏桌面图标**：通过 `<activity-alias>` 实现并附带防迷路确认引导，保留系统设置与 LSPosed 管理器入口。
   - **应用内检查更新**：一键查询 GitHub 最新正式版，直接查看 Release 更新日志并通过系统 `DownloadManager` 下载对应 `LocalAiNotif-v<version>.apk` 至系统「下载」目录。
-  - **运行环境诊断**：双轨核验 LSPosed 自注入状态与 `system_server` 实时版本（自动区分「已激活」与「需软重启」），查看设备/模型/引擎状态并一键复制诊断信息。
+  - **运行环境诊断与日志导出**：双轨核验 LSPosed 自注入状态与 `system_server` 实时版本（自动区分「已激活」与「需软重启」），查看设备/模型/引擎状态，支持一键复制诊断信息或汇总导出脱敏运行日志（自动隐藏通知标题，支持直接分享或保存至下载目录）。
 
 ![HyperOS 原生设置页与本地模型管理示例](https://raw.githubusercontent.com/InternetBugs/LocalAiNotif-For-HyperOS/main/docs/images/demo-settings-hyperos.png)
 
@@ -109,12 +113,13 @@
    - `LocalAiNotif-v<version>.apk`（**Release**）：关闭应用调试，推荐日常使用。
    - `LocalAiNotif-v<version>-debug.apk`（**Debug**）：开启调试模式，适合排查问题或通过已授权的 ADB 使用 `run-as`。
    - 两个包功能、包名和正式签名完全一致，任选其一安装即可。
-2. 打开 **LSPosed 管理器**，启用 **端侧AI通知总结 For HyperOS（LocalAiNotif For HyperOS）**，确认以下 **5 个静态作用域**（见 [scope.list](https://github.com/InternetBugs/LocalAiNotif-For-HyperOS/blob/main/META-INF/xposed/scope.list)）已勾选：
+2. 打开 **LSPosed 管理器**，启用 **端侧AI通知总结 For HyperOS（LocalAiNotif For HyperOS）**，确认以下 **6 个静态作用域**（见 [scope.list](https://github.com/InternetBugs/LocalAiNotif-For-HyperOS/blob/main/META-INF/xposed/scope.list)）按需已勾选：
    - **系统框架** (`system`)
    - **系统界面** (`com.android.systemui`)
    - **通知管理 / 通知中心** (`com.miui.notification`)
    - **设置** (`com.android.settings`)
    - **端侧AI通知总结 For HyperOS** (`io.github.internetbugs.localainotif`，用于「关于」页读取框架信息与激活状态)
+   - **小米 AI 服务** (`com.xiaomi.aiservice`，可选；搭载玄戒芯片的设备如需在设置中启用系统端侧 MiMo 推理时勾选)
 3. **软重启或重启手机**使 Hook 生效（更新版本后若涉及系统 Hook 变更，软重启一次即可）。
 
 ### 第二步：下载或导入本地模型
@@ -146,16 +151,20 @@ NPU 采样版加载模型（含首次探测）的中位耗时为 **1.65 秒**。
 | Hexagon DSP 架构 | 对应常见高通骁龙 SoC（供参考） | 说明 |
 |---|---|---|
 | **`v73`** | 骁龙 8 Gen 2（`SM8550`）、骁龙 8s Gen 3（`SM8635`）、骁龙 7+ Gen 3（`SM7675`）、骁龙 8s Gen 4（`SM8735`） | **目前可能无法使用 NPU**：虽已内置算子库，但上游 MNN `< v79` 解码路径存在兼容问题且未通过实机验证，默认 `自动` 模式跳过并改走 Vulkan GPU / CPU；仅建议尝鲜时手动选 `Hexagon NPU` 测试（带超时自动熔断回退） |
-| **`v75`** | 骁龙 8 Gen 3（`SM8650`） | **目前可能无法使用 NPU**：虽已内置算子库，但实机发现上游 MNN `< v79` 解码路径存在 FastRPC 挂死问题，默认 `自动` 模式自动跳过并改走 Vulkan GPU / CPU；手动选择时受超时熔断保护并自动回退 |
+| **`v75`** | 骁龙 8 Gen 3（`SM8650`） | 自动模式优先尝试 Hexagon，并检查模型实际输出。小米 14 上使用 Qwen3.5-2B 在 Hexagon 完成通知分类、分组摘要和单条概括。 |
 | **`v79`** | 骁龙 8 至尊版（`SM8750`） | 自动模式优先尝试 Hexagon。小米 15 已验证 0.8B 混合推理。单独跟踪一条 2B 摘要，24 层 Transformer 均在 Hexagon 上执行，13 次贪心采样均执行了 DSP 指令 `TOPKV2_K1_FP16`。 |
 | **`v81`** | 第五代骁龙 8 至尊版（`SM8850`）、第五代骁龙 8（`SM8845`） | 已编译并核对 ELF，默认 `自动` 启用（首次加载执行短文本探活与超时熔断保护） |
 | **`v83` / `v85`** | 新一代 / 后续高通骁龙旗舰平台（Hexagon SDK 6.7 目标，面向搭载 `v83 / v85` cDSP 的 `SM8950` 等后续机型） | 已预编译并核对 ELF，实际覆盖取决于芯片与 ROM（带探活与超时熔断保护） |
 
-> 上表按高通 QNN / QAIRT 及 Hexagon SDK 架构资料整理；运行时完全以设备 FastRPC 返回的实际 DSP 架构号为准。由于上游 MNN 在 `< v79` 架构上存在兼容问题，**骁龙 8 Gen 2（`v73`）、骁龙 8 Gen 3（`v75`）等机型目前可能无法使用 NPU**，默认 `自动` 模式仅在 `v79` 及以上架构自动尝试 Hexagon NPU，上述机型默认使用 Vulkan GPU 或 CPU；如需手动实测，可在首页「本地模型 › 推理后端」切换为 `Hexagon NPU`。
+> 架构号以设备 FastRPC 返回值为准。`自动` 模式在 `v75` 和 `v79` 及以上架构优先尝试 Hexagon NPU。`v73` 可在首页「本地模型 › 推理后端」手动选择 `Hexagon NPU`。
 
-NPU 不可用或被跳过时，引擎自动尝试 Vulkan，最后回退到 CPU。在默认 `自动` 模式下，对于符合要求的 Hexagon NPU（`v79` 及以上且内置匹配算子库），引擎优先保障使用 NPU：初始化、探活或推理出现偶发失败时会先行原地重试 NPU，临时回退至 Vulkan / CPU 或触发短期冷却后也会在后台与后续请求中自动重试并切回 Hexagon NPU。硬件加速后端在首次加载时执行短文本真实推理探活（2B 主体 NPU 路径最多生成两个 token，覆盖预填充和逐词解码），日常推理同样受独立看门狗超时与进程级熔断保护。你可以在首页「本地模型 › 推理后端」随时切换 `自动`、`Hexagon NPU`、`Vulkan GPU` 或 `CPU`，也可在「关于」页诊断信息中查看当前实际生效的推理后端与 DSP 架构。
+NPU 不可用或被跳过时，引擎自动尝试 Vulkan，最后回退到 CPU。默认 `自动` 模式在 `v75` 和 `v79` 及以上且内置匹配算子库的平台优先使用 Hexagon。初始化、探活或推理出现偶发失败时，引擎按超时和冷却策略重试。`v75` 首次加载会校验短提示的实际答案。输出异常时，引擎回退并保存熔断记录，安装更新或手动重置后重新校验。你可以在首页「本地模型 › 推理后端」切换后端，也可在「关于」页诊断信息中查看当前生效的后端与 DSP 架构。
 
 APK 已内置 `libs/hexagon/` 中的一份 Android FastRPC 接口库与各架构的 DSP 算子库。Linux 重编时，设置 `MNN_DIR` 为发版流程锁定的 MNN 源码、`HEXAGON_SDK_ROOT` 为 SDK 根目录。SDK 6.4.0.2 可执行 `bash tools/hexagon/build-ops.sh v73 v75 v79 v81`；v83 和 v85 使用 SDK 6.7.0.0 及其 `HEXAGON_TOOLS_ROOT=…/tools/HEXAGON_Tools/21.0.04`，执行 `bash tools/hexagon/build-ops.sh v83 v85`。设置 `ANDROID_NDK_HOME`（r28c）可同时重编 Android 接口库。`python3 tools/hexagon/verify.py <APK>` 可验证包内全部 DSP 架构。
+
+`v75` 构建会应用 `tools/hexagon/worker-pool-v75.patch`，为 FastRPC 调用线程与 HMX 队列预留 DSP 硬件线程。实机联调时可在 DSP 日志中搜索 `LocalAiNotif v75 DSP workers`，核对探测值 `detected` 和实际启用数 `active`。
+
+`v75` 构建同时应用 `tools/hexagon/HvxV75Compat.h`，通过 HVX qfloat 指令实现浮点运算和转换。小米 14 上直接使用部分 HVX IEEE 指令会返回零，导致模型输出重复字符。
 
 ### 第三步：按需调整功能与入口
 - **AI 摘要 / 重要通知**：默认开启并对全部应用生效，可在首页一键开关或进入「摘要触发设置」调整触发参数。
@@ -180,7 +189,7 @@ APK 已内置 `libs/hexagon/` 中的一份 Android FastRPC 接口库与各架构
 A：当前仅在 **HyperOS 4 / Android 17（小米 15）** 完成端到端实测，**不保证更低版本系统或非 HyperOS 4 设备的兼容性**。部分深度 Hook（如音量面板第三行、超级岛流光、状态栏图标过滤、推广通知折叠页与重要通知合卡）强依赖 HyperOS 4 对应组件签名；不匹配项会自动降级，但无法保证全部特性可用。
 
 **Q：支持哪些处理器的 NPU 或 GPU 加速？可以强制只用 CPU 吗？**  
-A：可以在首页「本地模型 › 推理后端」直接选择 `自动`、`Hexagon NPU`、`Vulkan GPU` 或 `CPU`。默认 `自动` 模式下，仅在 `v79` 及以上骁龙平台（如骁龙 8 至尊版 `v79`、第五代骁龙 8 至尊版 `v81`）按 **Hexagon NPU → Vulkan GPU → CPU** 顺序尝试；**骁龙 8 Gen 2（`v73`）与骁龙 8 Gen 3（`v75`）等 `< v79` 平台因上游 MNN 解码路径存在兼容/挂死问题，目前可能无法使用 NPU**，默认 `自动` 模式会跳过 NPU 并直接使用 Vulkan GPU 或 CPU（如需自行测试，可在设置中手动选择 `Hexagon NPU`，遇到驱动挂死或超时会自动熔断并回退）。天玑、玄戒等平台同样可自动使用兼容的 Vulkan GPU 或回退至 CPU。
+A：可以在首页「本地模型 › 推理后端」直接选择 `自动`、`Hexagon NPU`、`Vulkan GPU` 或 `CPU`。骁龙 8 Gen 3（`v75`）与 `v79` 及以上平台支持自动优先使用 Hexagon。骁龙 8 Gen 2（`v73`）可手动尝试。天玑、玄戒等平台可使用兼容的 Vulkan GPU 或回退至 CPU。
 
 **Q：刚重启或关闭常驻后首次收到通知时，为什么摘要、概括或重要通知识别需要等待一会儿？**  
 A：首页「本地模型」中的**始终加载 AI 模型**默认开启，模型就绪后常驻内存以减少等待；刚重启设备时仍需先完成一次模型预加载。如果手动关闭该开关以节省内存，引擎会按需加载并在空闲 **3 分钟** 无推理后自动卸载，下一次推理前会先等待模型冷加载。Hexagon 后端在算子空闲约 100 毫秒后会自动撤销高性能投票。
