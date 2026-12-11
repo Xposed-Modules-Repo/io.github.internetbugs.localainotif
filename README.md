@@ -7,7 +7,7 @@
 **LocalAiNotif For HyperOS** 是一款面向小米澎湃 OS（HyperOS）的开源 LSPosed 模块。模块内置 [MNN-LLM](https://github.com/alibaba/MNN) 端侧推理引擎，在设备本地运行 **Qwen3.5** 量化模型，按 **Hexagon NPU → Vulkan GPU → CPU** 自动选择并回退推理后端。模块为系统通知中心、锁屏、状态栏、音量面板与小米超级岛带来 **AI 通知摘要**、**单条长通知 AI 概括**、**重要通知专区**、**噪音过滤** 与 **减少干扰模式**。所有通知文本均在手机本地完成处理，**无需云端 API、不上传任何隐私数据、不依赖小米云控或小米账号**。
 
 - 包名：`io.github.internetbugs.localainotif`
-- 当前版本：**2.3.1**（versionCode `31`）
+- 当前版本：**2.3.2**（versionCode `33`）
 - [下载模块 APK](https://github.com/Xposed-Modules-Repo/io.github.internetbugs.localainotif/releases)
 - [源码、构建说明与问题反馈](https://github.com/InternetBugs/LocalAiNotif-For-HyperOS)
 
@@ -27,9 +27,9 @@
 
 > 模块深度对接 HyperOS 4 原生通知框架（`HyperNotificationManagerService`、`MiuiSystemUI`、音量面板插件、小米超级岛、`MIUINotificationCenter` 与系统设置）。若在未测试系统版本中遇到不匹配的 Hook 符号，对应特性会自动安全降级，不会导致系统崩溃，但部分视觉或交互能力可能不可用。
 
-### 使用系统端侧 MiMo
+### 使用小米系统模型
 
-搭载玄戒芯片的设备可以在模块设置中选择小米 MiMo。请在 LSPosed 中启用小米 AI 服务（`com.xiaomi.aiservice`）作用域，重启设备使 Hook 生效，再选择 MiMo。通知摘要、长通知概括和通知分类随后交给系统自带的离线 LLMKit，无需下载模块的 Qwen 模型。设备需已安装兼容的小米 AI 服务及其端侧模型。默认使用 MNN，原有的硬件加速设置继续生效。
+搭载玄戒芯片的设备可以在模块设置中选择「小米系统模型」。请在 LSPosed 中启用小米 AI 服务（`com.xiaomi.aiservice`）作用域，重启设备使 Hook 生效。模块优先验证系统 MiMo。对于小米 15S Pro（`dijun`），如果系统未下发 MiMo，且已安装小米 AI 服务 `4.2.17_7dc5946_261029_cn`、`creation_f1` 插件和 `llm_f1` 模型，模块会验证 F1 的摘要和分类，再处理通知。默认使用 MNN。
 
 ### 第三方模块兼容（HyperMusicCover）
 
@@ -119,7 +119,7 @@
    - **通知管理 / 通知中心** (`com.miui.notification`)
    - **设置** (`com.android.settings`)
    - **端侧AI通知总结 For HyperOS** (`io.github.internetbugs.localainotif`，用于「关于」页读取框架信息与激活状态)
-   - **小米 AI 服务** (`com.xiaomi.aiservice`，可选；搭载玄戒芯片的设备如需在设置中启用系统端侧 MiMo 推理时勾选)
+   - **小米 AI 服务** (`com.xiaomi.aiservice`，可选；搭载玄戒芯片的设备如需在设置中启用小米系统模型时勾选)
 3. **软重启或重启手机**使 Hook 生效（更新版本后若涉及系统 Hook 变更，软重启一次即可）。
 
 ### 第二步：下载或导入本地模型
