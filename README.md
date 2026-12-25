@@ -4,10 +4,12 @@
 
 > 本地端侧大模型驱动的 HyperOS 智能通知模块（LSPosed · 全程离线端侧推理）
 
+简体中文 · [English](https://github.com/InternetBugs/LocalAiNotif-For-HyperOS/blob/main/README.en.md)
+
 **LocalAiNotif For HyperOS** 是一款面向小米澎湃 OS（HyperOS）的开源 LSPosed 模块。模块默认内置 [MNN-LLM](https://github.com/alibaba/MNN) 端侧推理引擎，在设备本地运行 **Qwen3.5** 量化模型，根据设备自动选择 **Hexagon NPU、Vulkan GPU 或 CPU**。搭载玄戒芯片或小米 18 系列的小米设备也可在设置中切换为设备自带的**小米系统模型**。模块为系统通知中心、锁屏、状态栏、音量面板与小米超级岛带来 **AI 摘要**、**AI 概括**、**重要通知专区**、**噪音过滤** 与 **减少干扰模式**。所有通知文本均在手机本地离线处理，**无需云端 API、不上传任何隐私数据**，使用内置 MNN 模型时不依赖小米云控或小米账号。
 
 - 包名：`io.github.internetbugs.localainotif`
-- 当前版本：**2.3.5**（versionCode `61`）
+- 当前版本：**2.3.6**（versionCode `62`）
 - [下载模块 APK](https://github.com/Xposed-Modules-Repo/io.github.internetbugs.localainotif/releases)
 - [源码、构建说明与问题反馈](https://github.com/InternetBugs/LocalAiNotif-For-HyperOS)
 
@@ -80,7 +82,7 @@
   - **在系统设置中显示入口**（默认关闭）：无需重启，在「系统设置 › 通知与状态栏」的「小米超级岛」下方融合注入入口。
   - **隐藏桌面图标**：附带防迷路确认引导，保留系统设置与 LSPosed 管理器入口。
   - **应用内检查更新**：一键查询 GitHub 最新正式版与更新日志，直接调用系统下载管理器获取正式版 APK。
-  - **运行环境诊断与日志导出**：实时核验 LSPosed 激活状态与 `system_server` 版本（自动区分「已激活」与「需软重启」），查看当前设备、模型与生效硬件后端；支持一键复制诊断信息或汇总导出脱敏运行日志（自动隐藏通知标题，涵盖模块各进程与小米 AI 服务日志，支持**分享**、**保存到下载**（`下载/LocalAiNotif`）与**另存为…**）。
+  - 在「运行环境」中查看 LSPosed 激活状态、`system_server` 版本、设备、模型和当前硬件后端。点开「**诊断与日志**」可预览并复制诊断信息。选择「导出日志」时，模块会附上各进程及小米 AI 服务的运行日志，自动隐藏通知标题。文件可分享、保存到 `下载/LocalAiNotif` 或另存到其他位置。
 
 ![HyperOS 原生设置页与本地模型管理示例](https://raw.githubusercontent.com/InternetBugs/LocalAiNotif-For-HyperOS/main/docs/images/demo-settings-hyperos.png)
 
